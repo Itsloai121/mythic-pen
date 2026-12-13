@@ -138,15 +138,9 @@ If another app already uses one of these, Mythic Pen tells you on the toolbar. T
 
 Mythic Pen puts a see-through window over your whole screen. That window has two modes:
 
-```mermaid
-flowchart LR
-    A([You click]) --> B{Which mode?}
-    B -->|Cursor| C[The click passes through]
-    C --> D[The app underneath gets it]
-    B -->|Any drawing tool| E[The window catches it]
-    E --> F[A new mark is drawn]
-    F -.->|Right-click| B
-```
+<div align="center">
+<img src="assets/how-clicks-work.png" alt="You click. In Cursor mode the click passes through and the app gets it as normal. In Drawing mode the click is caught and a mark is drawn." width="860">
+</div>
 
 - **Cursor mode:** Windows is told to ignore the window, so clicks go straight through. Your drawings stay visible.
 - **Drawing mode:** the window is filled with a colour so faint that you can't see it. That is enough for Windows to send clicks to Mythic Pen.
@@ -154,16 +148,9 @@ flowchart LR
 
 ### The parts
 
-```mermaid
-flowchart TD
-    T[Toolbar] --> S
-    K[Shortcuts] --> S
-    S[Studio<br/>remembers the tool, colour and size] --> O[Overlay window<br/>covers the screen]
-    O --> I[Ink surface<br/>turns mouse moves into marks]
-    I --> D[Document<br/>keeps marks, undo and redo]
-    K --> P[Screenshot]
-    T --> P
-```
+<div align="center">
+<img src="assets/parts.png" alt="The toolbar and shortcuts both tell Studio what you chose. Studio tells the overlay window, which holds the ink surface, which fills the document. Screenshot works on its own." width="860">
+</div>
 
 The toolbar and the shortcuts are made from the same list of commands, so they always do the same thing.
 
@@ -213,10 +200,9 @@ One eraser drag counts as one step, even if it removed ten marks. The screen, wh
 
 <br>
 
-```mermaid
-flowchart LR
-    A[You finish the mark] --> B[Stays solid for 1 second] --> C[Fades for 0.8 seconds] --> D[Gone]
-```
+<div align="center">
+<img src="assets/fading.png" alt="You finish a mark, it stays solid for 1 second, fades away over 0.8 seconds, and is gone." width="860">
+</div>
 
 Fading marks are kept apart from normal ones, so Undo does not bring them back.
 
