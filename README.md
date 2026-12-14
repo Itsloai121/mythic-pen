@@ -11,8 +11,9 @@
 ![Size](https://img.shields.io/badge/size-under_100_KB-4B2E8C?style=flat-square)
 ![Install](https://img.shields.io/badge/install-not_needed-2FBF71?style=flat-square)
 ![Internet](https://img.shields.io/badge/internet_use-none-2FBF71?style=flat-square)
+[![Licence](https://img.shields.io/badge/licence-MIT-E8B84A?style=flat-square)](LICENSE)
 
-**[1. Introduction](#1-introduction)** &nbsp;•&nbsp; **[2. How to use it](#2-how-to-use-it)** &nbsp;•&nbsp; **[3. How it works](#3-deep-dive-how-it-works)** &nbsp;•&nbsp; **[4. Security and scope](#4-security-scope-and-metadata)**
+**[Introduction](#-part-1--introduction)** &nbsp;•&nbsp; **[Use it safely](#-part-2--how-to-use-it-and-run-it-safely)** &nbsp;•&nbsp; **[How it works](#-part-3--deep-dive-how-it-works)** &nbsp;•&nbsp; **[Security and scope](#-part-4--security-scope--metadata)**
 
 <br>
 
@@ -24,7 +25,7 @@
 
 ---
 
-# 1. Introduction
+## 💡 Part 1 · Introduction
 
 ### What is it?
 
@@ -60,7 +61,7 @@ It also has an **eraser**, **undo and redo**, a **whiteboard**, a **blackboard**
 
 ---
 
-# 2. How to use it
+## 🚀 Part 2 · How to use it and run it safely
 
 ### Run it in 3 steps
 
@@ -132,7 +133,7 @@ If another app already uses one of these, Mythic Pen tells you on the toolbar. T
 
 ---
 
-# 3. Deep dive: how it works
+## 🔬 Part 3 · Deep-dive: how it works
 
 ### The big idea
 
@@ -235,7 +236,7 @@ This runs 107 automatic checks, then creates `Mythic Pen.exe`. The checksum will
 
 ---
 
-# 4. Security, scope and metadata
+## 🔒 Part 4 · Security, Scope & Metadata
 
 ### Security
 
@@ -283,7 +284,7 @@ What the app does and does not do. You can check all of it in the [`src`](src) f
 | **Works on** | Windows 11, 64-bit |
 | **Needs** | .NET Framework 4.8, already part of Windows 11 |
 | **Download size** | 85 KB |
-| **Licence** | None chosen yet, so normal copyright applies. Please ask before reusing the code. |
+| **Licence** | [MIT](LICENSE). You can use, change and share the code, even in paid projects, as long as you keep the copyright and licence text with it. It comes with no warranty. |
 
 Mythic Pen is an independent project. It is not connected to any other screen-drawing app.
 
