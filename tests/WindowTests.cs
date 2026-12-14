@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -15,6 +16,7 @@ namespace MythicPen
             Run("screenshot", Screenshots);
             Run("commands", Commands);
             Run("overlay", Overlay);
+            Run("undo keys", UndoKeys);
             Run("pictures", Pictures);
         }
 
@@ -83,7 +85,58 @@ namespace MythicPen
             overlay.FinishText(false);
             Check("cancelled text adds nothing", s.Document.Marks.Count == 0 && !overlay.IsTyping);
             s.Clear();
+            s.SelectTool(Tool.Cursor);
+            overlay.BeginText(P(100, 100));
+            overlay.Editor.Text = "half typed";
+            s.Reset();
+            Check("reset also removes text being typed", !overlay.IsTyping && s.Document.Marks.Count == 0 && !overlay.IsVisible);
             overlay.Close();
+        }
+
+        /// <summary>True when no program owns the key right now. Uses F24, which no real keyboard shortcut needs.</summary>
+        static bool IsFree(uint modifiers)
+        {
+            if (!Win.RegisterHotKey(IntPtr.Zero, 98, modifiers, 0x87)) return false;
+            Win.UnregisterHotKey(IntPtr.Zero, 98);
+            return true;
+        }
+
+        static void UndoKeys()
+        {
+            Studio s = new Studio();
+            OverlayWindow overlay = new OverlayWindow(s);
+            int told = 0;
+            overlay.TypingChanged += () => told++;
+            Check("cursor mode leaves Ctrl+Z to other apps", !overlay.WantsUndoKeys);
+            overlay.BeginText(P(100, 100));
+            Check("starting to type is announced", told == 1);
+            KeyBinding redo = overlay.Editor.InputBindings.Count == 1 ? overlay.Editor.InputBindings[0] as KeyBinding : null;
+            Check("Ctrl+Shift+Z redoes typing", redo != null && redo.Command == ApplicationCommands.Redo && redo.Key == Key.Z && redo.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift));
+            overlay.FinishText(false);
+            Check("finishing is announced", told == 2);
+            overlay.Close();
+
+            // Without a window, so the tests never cover the screen.
+            foreach (Tool tool in Enum.GetValues(typeof(Tool)))
+            {
+                Check(tool + " and Ctrl+Z", OverlayWindow.UndoKeysFor(tool, false) == (tool != Tool.Cursor));
+                Check(tool + " leaves Ctrl+Z to the text box while typing", !OverlayWindow.UndoKeysFor(tool, true));
+            }
+
+            const uint CTRL = 2, CTRL_SHIFT = 6;
+            using (Shortcuts shortcuts = new Shortcuts())
+            {
+                shortcuts.AddWhileDrawing(Key.F24, false, () => { });
+                shortcuts.AddWhileDrawing(Key.F24, true, () => { });
+                Check("keys are not taken at first", IsFree(CTRL) && IsFree(CTRL_SHIFT));
+                shortcuts.Drawing = true;
+                shortcuts.Drawing = true;
+                Check("keys are taken while drawing", !IsFree(CTRL) && !IsFree(CTRL_SHIFT));
+                shortcuts.Drawing = false;
+                Check("keys are given back afterwards", IsFree(CTRL) && IsFree(CTRL_SHIFT));
+                shortcuts.Drawing = true;
+            }
+            Check("keys are given back when the app closes", IsFree(CTRL) && IsFree(CTRL_SHIFT));
         }
 
         static void Save(FrameworkElement element, string file, Brush behind)

@@ -40,7 +40,7 @@ namespace MythicPen
         {
             Tool = tool;
             if (tool == Tool.Cursor) Board = Board.None;
-            else LastDrawingTool = tool;
+            else if (tool != Tool.Move) LastDrawingTool = tool;
             Raise();
         }
 
@@ -73,6 +73,14 @@ namespace MythicPen
         public void Clear()
         {
             Document.Clear();
+            if (Cleared != null) Cleared();
+        }
+
+        /// <summary>Wipes the screen and both boards, and gives the mouse back. Each can still be undone.</summary>
+        public void Reset()
+        {
+            SelectTool(Tool.Cursor); // first, so text still being typed is finished and then wiped with the rest
+            foreach (InkDocument document in _documents) document.Clear();
             if (Cleared != null) Cleared();
         }
 

@@ -32,6 +32,8 @@ namespace MythicPen
             Run("studio", StudioRules);
             Run("drawing", Drawing);
             Run("fading", Fading);
+            Run("moving", Moving);
+            Run("reset", Reset);
             RunWindowTests();
             Console.WriteLine(_passed + " passed, " + _failed + " failed");
             return _failed == 0 ? 0 : 1;
@@ -202,6 +204,85 @@ namespace MythicPen
             surface.PointerUp();
             Check("switching board mid-stroke drops the stroke", s.Document.Marks.Count == 0);
             Check("whiteboard is solid", Pixel(surface, 150, 100).A == 255);
+        }
+
+        static void Moving()
+        {
+            Studio s = new Studio();
+            s.SetColor(Colors.Red); s.SetSize(4);
+            InkSurface surface = Surface(s);
+            s.Document.Add(M(Tool.Line, P(20, 20), P(80, 20)));
+            s.Document.Add(new Mark(Tool.Text, Colors.Blue, 4, new[] { P(100, 100) }, "Hello"));
+            s.SelectTool(Tool.Move);
+
+            Drag(surface, false, P(50, 20), P(60, 60), P(70, 120));
+            Check("line moves with the pointer", s.Document.Marks[0].Points[0] == P(40, 120) && s.Document.Marks[0].Points[1] == P(100, 120));
+            Check("line shows in its new place", Pixel(surface, 60, 120).R > 200 && Pixel(surface, 50, 20).R < 50);
+            Check("the other mark stays", s.Document.Marks[1].Points[0] == P(100, 100) && s.Document.Marks.Count == 2);
+            Drag(surface, false, P(110, 115), P(150, 45));
+            Check("text moves and keeps its words", s.Document.Marks[1].Points[0] == P(140, 30) && s.Document.Marks[1].Text == "Hello");
+            s.Undo();
+            Check("one undo puts it back", s.Document.Marks[1].Points[0] == P(100, 100));
+            s.Redo();
+            Check("redo moves it again", s.Document.Marks[1].Points[0] == P(140, 30));
+            s.Undo(); s.Undo();
+            Check("the line goes back too", s.Document.Marks[0].Points[0] == P(20, 20) && Pixel(surface, 50, 20).R > 200);
+
+            int undoSteps = CountUndo(s);
+            Drag(surface, false, P(250, 180), P(200, 150));
+            Drag(surface, false, P(50, 20));
+            Check("dragging nothing, or only clicking, changes nothing", s.Document.Marks.Count == 2 && CountUndo(s) == undoSteps);
+            s.Clear();
+
+            s.Document.Add(M(Tool.Rectangle, P(50, 50), P(150, 150)));
+            Drag(surface, false, P(100, 100), P(110, 100));
+            Check("a box can be dragged by its middle", s.Document.Marks[0].Points[0] == P(60, 50));
+            s.Document.Add(M(Tool.Pen, P(105, 100)));
+            Drag(surface, false, P(105, 100), P(105, 120));
+            Check("a mark inside a box is picked before the box", s.Document.Marks[1].Points[0] == P(105, 120) && s.Document.Marks[0].Points[0] == P(60, 50));
+
+            surface.PointerDown(P(105, 120)); surface.PointerMove(P(200, 30), false);
+            s.SelectTool(Tool.Pen);
+            surface.PointerUp();
+            Check("switching tool mid-move leaves the mark where it was", s.Document.Marks[1].Points[0] == P(105, 120) && Pixel(surface, 105, 120).R > 200);
+            s.SelectTool(Tool.Move);
+            surface.PointerDown(P(105, 120)); surface.PointerMove(P(200, 30), false);
+            s.Clear();
+            surface.PointerMove(P(220, 30), false); surface.PointerUp();
+            Check("clearing mid-move does not bring the mark back", s.Document.Marks.Count == 0);
+
+            s.SelectTool(Tool.Arrow); s.SelectTool(Tool.Move); s.SelectTool(Tool.Cursor);
+            s.ToggleBoard(Board.White);
+            Check("a board opens with a drawing tool, not Move", s.Tool == Tool.Arrow);
+        }
+
+        static int CountUndo(Studio s)
+        {
+            int steps = 0;
+            while (s.Document.CanUndo) { s.Undo(); steps++; }
+            for (int i = 0; i < steps; i++) s.Redo();
+            return steps;
+        }
+
+        static void Reset()
+        {
+            Studio s = new Studio();
+            InkSurface surface = Surface(s);
+            s.Document.Add(M(Tool.Pen, P(10, 10), P(90, 90)));
+            s.ToggleBoard(Board.White); s.Document.Add(M(Tool.Pen, P(10, 10)));
+            s.ToggleBoard(Board.Black); s.Document.Add(M(Tool.Pen, P(10, 10)));
+            s.ToggleFading();
+            Drag(surface, false, P(10, 10), P(90, 90));
+            s.Reset();
+            Check("reset goes back to the normal mouse", s.Tool == Tool.Cursor && s.Board == Board.None);
+            Check("nothing is left on screen", !surface.HasInk && Pixel(surface, 50, 50).A == 0);
+            s.ToggleBoard(Board.White);
+            Check("whiteboard is empty", s.Document.Marks.Count == 0);
+            s.ToggleBoard(Board.Black);
+            Check("blackboard is empty", s.Document.Marks.Count == 0);
+            s.SelectTool(Tool.Cursor);
+            s.Undo();
+            Check("undo rescues an accidental reset", s.Document.Marks.Count == 1);
         }
 
         static void Fading()

@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace MythicPen
 {
-    public enum Tool { Cursor, Pen, Highlighter, Line, Arrow, Rectangle, Ellipse, Text, Eraser }
+    public enum Tool { Cursor, Move, Pen, Highlighter, Line, Arrow, Rectangle, Ellipse, Text, Eraser }
 
     /// <summary>Pure geometry used for drawing and for the eraser.</summary>
     public static class Geo
@@ -76,6 +76,7 @@ namespace MythicPen
         public readonly Point[] Points;
         public readonly string Text;
         Point[] _outline;
+        Rect _bounds = Rect.Empty;
 
         public Mark(Tool kind, Color color, double size, IList<Point> points, string text = null)
         {
@@ -91,6 +92,28 @@ namespace MythicPen
         public double Opacity { get { return Kind == Tool.Highlighter ? HighlighterOpacity : 1; } }
 
         public double Thickness { get { return Kind == Tool.Highlighter ? Size * 4 : Size; } }
+
+        /// <summary>The box the mark fills on screen, including the width of its line.</summary>
+        public Rect Bounds
+        {
+            get
+            {
+                if (_bounds.IsEmpty)
+                {
+                    if (_outline == null) _outline = BuildOutline();
+                    foreach (Point p in _outline) _bounds.Union(p);
+                    if (Kind != Tool.Text) _bounds.Inflate(Thickness / 2, Thickness / 2);
+                }
+                return _bounds;
+            }
+        }
+
+        public Mark MovedBy(Vector by)
+        {
+            Point[] moved = new Point[Points.Length];
+            for (int i = 0; i < moved.Length; i++) moved[i] = Points[i] + by;
+            return new Mark(Kind, Color, Size, moved, Text);
+        }
 
         Point First { get { return Points[0]; } }
         Point Last { get { return Points[Points.Length - 1]; } }
@@ -238,6 +261,29 @@ namespace MythicPen
         public void Add(Mark mark)
         {
             Replace(new List<Mark>(_marks) { mark }, true);
+        }
+
+        public void Move(Mark mark, Vector by)
+        {
+            int index = _marks.IndexOf(mark);
+            if (index < 0 || by.Length == 0) return;
+            List<Mark> next = new List<Mark>(_marks);
+            next[index] = mark.MovedBy(by);
+            Replace(next, true);
+        }
+
+        /// <summary>The mark to pick up at this point: the top one whose line is near, or else a shape around it.</summary>
+        public Mark Find(Point p, double radius)
+        {
+            for (int i = _marks.Count - 1; i >= 0; i--)
+            {
+                Rect near = _marks[i].Bounds;
+                near.Inflate(radius, radius);
+                if (near.Contains(p) && _marks[i].IsTouched(p, p, radius)) return _marks[i];
+            }
+            for (int i = _marks.Count - 1; i >= 0; i--)
+                if ((_marks[i].Kind == Tool.Rectangle || _marks[i].Kind == Tool.Ellipse) && _marks[i].Bounds.Contains(p)) return _marks[i];
+            return null;
         }
 
         public void Clear()

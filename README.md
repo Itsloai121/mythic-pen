@@ -17,7 +17,7 @@
 
 <br>
 
-<img src="assets/demo.gif" alt="Highlighting a sentence, circling a chart bar, adding an arrow and text, drawing a tick that fades away, then using the blackboard" width="900">
+<img src="assets/demo.gif" alt="Highlighting a sentence, circling a chart bar, adding an arrow and text, moving the text, drawing a tick that fades away, using the blackboard, then wiping it all with Reset" width="900">
 
 <sub>A staged demo, drawn with the app's own toolbar and ink.</sub>
 
@@ -57,7 +57,7 @@ When you explain something on a computer, pointing with the mouse is often not e
 <img src="assets/tools.png" alt="Pen, Highlighter, Line, Arrow, Rectangle, Ellipse, Text and Fading ink" width="900">
 </div>
 
-It also has an **eraser**, **undo and redo**, a **whiteboard**, a **blackboard**, and a **screenshot** tool.
+You can **move** anything you drew, or wipe it all with one **Reset** button. There is also an **eraser**, **undo and redo**, a **whiteboard**, a **blackboard**, and a **screenshot** tool.
 
 ---
 
@@ -80,10 +80,10 @@ Only download Mythic Pen from this page. To check that your copy is the real one
 Get-FileHash .\MythicPen.exe
 ```
 
-For version 1.0.0, the result must be exactly:
+For version 1.1.0, the result must be exactly:
 
 ```text
-6BD9A404019EA40F95456D8D2B76076B4B4710D6CE564E85185D4FFC21C2BF99
+B3FBDA67706E32C29C7486A7D9A6F128CBFC9DBA0E4C46B62164DF68485BC3EF
 ```
 
 If it is different, do not open the file.
@@ -98,10 +98,14 @@ If it is different, do not open the file.
 1. Click **Pen**, or press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd>.
 2. Hold the left mouse button and draw.
 3. **Right-click** to stop. Your drawing stays, and your mouse works normally again.
-4. Click **Clear** to wipe it all.
+4. Click **Move** and drag your drawing to a new place.
+5. Click **Reset** to wipe it all.
 
 **Handy tricks**
 
+- ✋ **Move** works on text and shapes too. A dashed gold box shows what you are about to move.
+- ↩️ **Ctrl + Z** undoes and **Ctrl + Shift + Z** redoes while a tool is on.
+- 🧹 **Clear** wipes only the screen or board you are on. **Reset** wipes the screen and both boards, and gives you your normal mouse back.
 - 🖱️ **Mouse wheel** changes the size while you draw.
 - 📐 **Hold Shift** for squares, circles and straight angles.
 - ⌨️ **Text:** click, type, then press Enter. Shift + Enter adds a line. Esc cancels.
@@ -120,8 +124,9 @@ Hold <kbd>Ctrl</kbd> + <kbd>Alt</kbd> and press a key. They work in any app.
 | Key | Tool | | Key | Action |
 | :---: | --- | --- | :---: | --- |
 | <kbd>C</kbd> | Cursor (normal mouse) | | <kbd>Z</kbd> | Undo |
-| <kbd>P</kbd> | Pen | | <kbd>Y</kbd> | Redo |
-| <kbd>H</kbd> | Highlighter | | <kbd>Backspace</kbd> | Clear everything |
+| <kbd>V</kbd> | Move | | <kbd>Y</kbd> | Redo |
+| <kbd>P</kbd> | Pen | | <kbd>Backspace</kbd> | Clear this screen or board |
+| <kbd>H</kbd> | Highlighter | | <kbd>N</kbd> | Reset everything |
 | <kbd>L</kbd> | Line | | <kbd>F</kbd> | Fading ink on or off |
 | <kbd>A</kbd> | Arrow | | <kbd>W</kbd> | Whiteboard |
 | <kbd>R</kbd> | Rectangle | | <kbd>B</kbd> | Blackboard |
@@ -130,6 +135,19 @@ Hold <kbd>Ctrl</kbd> + <kbd>Alt</kbd> and press a key. They work in any app.
 | <kbd>X</kbd> | Eraser | | | |
 
 If another app already uses one of these, Mythic Pen tells you on the toolbar. The button still works.
+
+#### The usual undo keys
+
+Most apps use <kbd>Ctrl</kbd> + <kbd>Z</kbd>, so Mythic Pen only borrows it while you need it:
+
+| When | <kbd>Ctrl</kbd> + <kbd>Z</kbd> and <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> |
+| --- | --- |
+| A tool is on | Undo or redo your drawing |
+| You are typing in a Mythic Pen text box | Undo or redo your typing |
+| You are in Cursor mode | Go to the app you are using, as normal |
+
+> [!TIP]
+> Reset puts you in Cursor mode. If you clicked it by accident, press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Z</kbd> or click **Undo** to get your screen drawings back. For a board, open that board first.
 
 ---
 
@@ -192,6 +210,8 @@ Windows does not report every point your mouse passes. It reports quick samples.
 
 A mark never changes after it is drawn. Before each action, the app remembers the list of marks as it was. Undo goes back to that list. It keeps up to 200 steps.
 
+Moving works the same way. The old mark is swapped for a copy in the new place, so undo can put the old one back. A whole drag counts as one step.
+
 One eraser drag counts as one step, even if it removed ten marks. The screen, whiteboard and blackboard each have their own drawings and their own undo.
 
 </details>
@@ -232,7 +252,7 @@ You don't need to install anything. Windows already includes the tools.
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-This runs 107 automatic checks, then creates `Mythic Pen.exe`. The checksum will be different from the download, because each build gets its own time stamp.
+This runs 157 automatic checks, then creates `Mythic Pen.exe`. The checksum will be different from the download, because each build gets its own time stamp.
 
 ---
 
@@ -278,12 +298,12 @@ What the app does and does not do. You can check all of it in the [`src`](src) f
 
 | | |
 | --- | --- |
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Made by** | [Itsloai121](https://github.com/Itsloai121) |
 | **Language** | C# with WPF |
 | **Works on** | Windows 11, 64-bit |
 | **Needs** | .NET Framework 4.8, already part of Windows 11 |
-| **Download size** | 85 KB |
+| **Download size** | 90 KB |
 | **Licence** | [MIT](LICENSE). You can use, change and share the code, even in paid projects, as long as you keep the copyright and licence text with it. It comes with no warranty. |
 
 Mythic Pen is an independent project. It is not connected to any other screen-drawing app.

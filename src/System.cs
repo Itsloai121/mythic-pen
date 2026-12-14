@@ -42,14 +42,16 @@ namespace MythicPen
         }
     }
 
-    /// <summary>Ctrl+Alt shortcuts that work while any app is in front.</summary>
+    /// <summary>Ctrl+Alt shortcuts that work while any app is in front, and a few plain Ctrl ones borrowed only while drawing.</summary>
     public sealed class Shortcuts : IDisposable
     {
-        const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_NOREPEAT = 0x4000;
+        const uint MOD_ALT = 1, MOD_CONTROL = 2, MOD_SHIFT = 4, MOD_NOREPEAT = 0x4000;
         const int WM_HOTKEY = 0x312;
         readonly HwndSource _window;
         readonly Dictionary<int, Action> _actions = new Dictionary<int, Action>();
         readonly List<string> _failed = new List<string>();
+        readonly Dictionary<int, KeyValuePair<uint, uint>> _whileDrawing = new Dictionary<int, KeyValuePair<uint, uint>>(); // id: modifiers, key
+        bool _drawing;
 
         public Shortcuts()
         {
@@ -66,6 +68,29 @@ namespace MythicPen
             _actions[id] = action;
             if (!Win.RegisterHotKey(_window.Handle, id, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, (uint)KeyInterop.VirtualKeyFromKey(key)))
                 _failed.Add("Ctrl+Alt+" + label);
+        }
+
+        /// <summary>A Ctrl or Ctrl+Shift shortcut that other apps also use, so it is only taken while Drawing is on.</summary>
+        public void AddWhileDrawing(Key key, bool shift, Action action)
+        {
+            int id = _actions.Count + 1;
+            _actions[id] = action;
+            _whileDrawing[id] = new KeyValuePair<uint, uint>(MOD_CONTROL | (shift ? MOD_SHIFT : 0) | MOD_NOREPEAT, (uint)KeyInterop.VirtualKeyFromKey(key));
+        }
+
+        public bool Drawing
+        {
+            get { return _drawing; }
+            set
+            {
+                if (value == _drawing) return;
+                _drawing = value;
+                foreach (KeyValuePair<int, KeyValuePair<uint, uint>> each in _whileDrawing)
+                {
+                    if (value) Win.RegisterHotKey(_window.Handle, each.Key, each.Value.Key, each.Value.Value);
+                    else Win.UnregisterHotKey(_window.Handle, each.Key);
+                }
+            }
         }
 
         IntPtr OnMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)

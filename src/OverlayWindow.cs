@@ -22,6 +22,9 @@ namespace MythicPen
         /// <summary>Raised when this window may have covered the toolbar.</summary>
         public event Action Raised;
 
+        /// <summary>Raised when the text box opens or closes.</summary>
+        public event Action TypingChanged;
+
         public OverlayWindow(Studio studio)
         {
             _studio = studio;
@@ -55,6 +58,10 @@ namespace MythicPen
         }
 
         public bool IsTyping { get { return _editor != null; } }
+
+        /// <summary>Ctrl+Z belongs to the drawing only while a tool is on. Otherwise it is for the app in front, or for the text box.</summary>
+        public bool WantsUndoKeys { get { return UndoKeysFor(_studio.Tool, IsTyping); } }
+        internal static bool UndoKeysFor(Tool tool, bool typing) { return tool != Tool.Cursor && !typing; }
 
         public void FitToScreens()
         {
@@ -132,7 +139,9 @@ namespace MythicPen
             Canvas.SetLeft(_editor, at.X - 3);
             Canvas.SetTop(_editor, at.Y - _editor.FontSize * 0.7);
             _editor.PreviewKeyDown += OnEditorKey;
+            _editor.InputBindings.Add(new KeyBinding(ApplicationCommands.Redo, Key.Z, ModifierKeys.Control | ModifierKeys.Shift)); // Ctrl+Z is built in
             _textLayer.Children.Add(_editor);
+            if (TypingChanged != null) TypingChanged();
             if (!IsVisible) return;
 
             if (!IsActive) Activate();
@@ -170,6 +179,7 @@ namespace MythicPen
             if (IsVisible && _previousApp != IntPtr.Zero && Win.GetForegroundWindow() == _handle) Win.SetForegroundWindow(_previousApp);
             if (keep && text.Trim().Length > 0)
                 Surface.Place(new Mark(Tool.Text, ((SolidColorBrush)editor.Foreground).Color, (editor.FontSize - 12) / 3, new[] { new Point(left, top) }, text), _editorDocument);
+            if (TypingChanged != null) TypingChanged();
         }
 
         /// <summary>For the tests, which type without a keyboard.</summary>

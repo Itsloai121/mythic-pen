@@ -11,6 +11,7 @@ namespace MythicPen
     public sealed class InkSurface : FrameworkElement
     {
         public const double FadeHold = 1, FadeOut = 0.8;
+        const double GrabRadius = 8;
 
         readonly Studio _studio;
         readonly VisualCollection _children;
@@ -26,6 +27,7 @@ namespace MythicPen
         List<Point> _gesture;
         Point _pointer;
         bool _pointerInside;
+        Mark _target; // with the Move tool: the mark under the pointer, or being dragged
 
         /// <summary>Raised when ink appears or disappears, so the window can hide when empty.</summary>
         public event Action InkChanged;
@@ -69,7 +71,8 @@ namespace MythicPen
                 ClearFading();
                 ShowMarks();
             }
-            Cursor = _tool == Tool.Cursor ? Cursors.Arrow
+            _target = null;
+            Cursor = _tool == Tool.Cursor || _tool == Tool.Move ? Cursors.Arrow
                 : _tool == Tool.Text ? Cursors.IBeam
                 : _tool == Tool.Eraser ? Cursors.None
                 : _tool == Tool.Pen || _tool == Tool.Highlighter ? Cursors.Pen
@@ -102,6 +105,7 @@ namespace MythicPen
             HashSet<Mark> current = new HashSet<Mark>(_document.Marks);
             foreach (Mark known in new List<Mark>(_visuals.Keys))
                 if (!current.Contains(known)) _visuals.Remove(known);
+            if (_target != null && !current.Contains(_target)) { _target = null; DrawLive(); }
             _markLayer.Children.Clear();
             foreach (Mark mark in _document.Marks)
             {
@@ -165,6 +169,11 @@ namespace MythicPen
         {
             if (_tool == Tool.Cursor || _tool == Tool.Text) return;
             _pointer = p;
+            if (_tool == Tool.Move)
+            {
+                Aim(p);
+                if (_target == null) return;
+            }
             _gesture = new List<Point> { p };
             if (_tool == Tool.Eraser)
             {
@@ -181,6 +190,7 @@ namespace MythicPen
             if (_gesture != null)
             {
                 if (_tool == Tool.Eraser) _document.Erase(previous, p, EraserRadius);
+                else if (_tool == Tool.Move) SetDragOffset(p - _gesture[0]);
                 else if (_tool == Tool.Pen || _tool == Tool.Highlighter)
                 {
                     if ((p - _gesture[_gesture.Count - 1]).Length < 1) return;
@@ -193,26 +203,54 @@ namespace MythicPen
                     else _gesture[1] = end;
                 }
             }
+            else if (_tool == Tool.Move) Aim(p);
             if (_gesture != null || _tool == Tool.Eraser) DrawLive();
         }
 
         public void PointerUp()
         {
+            if (_tool == Tool.Move && _gesture != null)
+            {
+                Mark moved = _target;
+                Vector by = _pointer - _gesture[0];
+                CancelGesture();
+                if (moved != null) _document.Move(moved, by);
+                Aim(_pointer);
+                return;
+            }
             Mark mark = LiveMark();
             _gesture = null;
             if (mark != null) Place(mark, _document);
             DrawLive();
         }
 
+        /// <summary>Finds the mark under the pointer and outlines it, so it is clear what a drag will move.</summary>
+        void Aim(Point p)
+        {
+            Mark found = _document.Find(p, GrabRadius);
+            if (found == _target) return;
+            _target = found;
+            Cursor = found == null ? Cursors.Arrow : Cursors.SizeAll;
+            DrawLive();
+        }
+
+        /// <summary>Slides the mark's picture while dragging. The document changes once, when the drag ends.</summary>
+        void SetDragOffset(Vector by)
+        {
+            DrawingVisual visual;
+            if (_target != null && _visuals.TryGetValue(_target, out visual)) visual.Offset = by;
+        }
+
         void CancelGesture()
         {
+            SetDragOffset(new Vector());
             _gesture = null;
             if (IsMouseCaptured) ReleaseMouseCapture();
         }
 
         Mark LiveMark()
         {
-            if (_gesture == null || _tool == Tool.Eraser) return null;
+            if (_gesture == null || _tool == Tool.Eraser || _tool == Tool.Move) return null;
             bool freehand = _tool == Tool.Pen || _tool == Tool.Highlighter;
             if (!freehand && (_gesture.Count < 2 || (_gesture[1] - _gesture[0]).Length < 3)) return null;
             return new Mark(_tool, _studio.Color, _studio.Size, _gesture);
@@ -229,6 +267,16 @@ namespace MythicPen
                     dc.DrawEllipse(null, new Pen(Brushes.Black, 1), _pointer, EraserRadius, EraserRadius);
                     return;
                 }
+                if (_tool == Tool.Move && _target != null)
+                {
+                    Rect box = _target.Bounds;
+                    box.Inflate(5, 5);
+                    if (_gesture != null) box.Offset(_pointer - _gesture[0]);
+                    Pen dashes = new Pen(new SolidColorBrush(Color.FromRgb(0xE8, 0xB8, 0x4A)), 1.5) { DashStyle = DashStyles.Dash };
+                    dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(150, 0x1C, 0x13, 0x30)), 1.5), box, 4, 4);
+                    dc.DrawRoundedRectangle(null, dashes, box, 4, 4);
+                    return;
+                }
                 Mark mark = LiveMark();
                 if (mark == null) return;
                 _live.Opacity = mark.Opacity;
@@ -241,7 +289,7 @@ namespace MythicPen
             base.OnMouseLeftButtonDown(e);
             if (_tool == Tool.Cursor || _tool == Tool.Text) return;
             PointerDown(e.GetPosition(this));
-            CaptureMouse();
+            if (_gesture != null) CaptureMouse();
             e.Handled = true;
         }
 
@@ -257,6 +305,7 @@ namespace MythicPen
         {
             base.OnMouseLeave(e);
             _pointerInside = false;
+            if (_gesture == null) _target = null;
             DrawLive();
         }
 
